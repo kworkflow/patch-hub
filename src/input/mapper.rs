@@ -108,6 +108,8 @@ impl InputMapper {
             KeyCode::Char('k') | KeyCode::Up => Some(InputEvent::NavigateUp),
             KeyCode::Char('l') | KeyCode::Right => Some(InputEvent::NextPage),
             KeyCode::Char('h') | KeyCode::Left => Some(InputEvent::PreviousPage),
+            KeyCode::Char('y') => Some(InputEvent::CopyMessageId),
+            KeyCode::Char('Y') => Some(InputEvent::CopyLoreLink),
             KeyCode::Enter => Some(InputEvent::OpenPatchsetDetails),
             _ => None,
         }
@@ -143,6 +145,7 @@ impl InputMapper {
             return match key.code {
                 KeyCode::Char('G') => Some(InputEvent::PreviewGoToLastLine),
                 KeyCode::Char('R') => Some(InputEvent::ToggleReplyWithReviewedByAll),
+                KeyCode::Char('Y') => Some(InputEvent::CopyLoreLink),
                 _ => None,
             };
         }
@@ -177,6 +180,7 @@ impl InputMapper {
             KeyCode::Char('p') => Some(InputEvent::PreviewPrevious),
             KeyCode::Char('b') => Some(InputEvent::ToggleBookmark),
             KeyCode::Char('r') => Some(InputEvent::ToggleReplyWithReviewedBy),
+            KeyCode::Char('y') => Some(InputEvent::CopyMessageId),
             KeyCode::Enter => Some(InputEvent::ConsolidatePatchsetActions),
             _ => None,
         }

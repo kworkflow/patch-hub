@@ -78,6 +78,12 @@ pub async fn handle_patchset_details(
         InputEvent::ToggleReplyWithReviewedByAll => {
             patchset_details_and_actions.toggle_reply_with_reviewed_by_action(true);
         }
+        event @ (InputEvent::CopyMessageId | InputEvent::CopyLoreLink) => {
+            let link = event == InputEvent::CopyLoreLink;
+            let popup =
+                super::copy_message_id(&patchset_details_and_actions.representative_patch, link);
+            app.state.popup = Some(popup);
+        }
         InputEvent::ShowReviewTrailers => {
             let popup = AppPopup::review_trailers(patchset_details_and_actions);
             app.state.popup = Some(popup);
@@ -136,6 +142,7 @@ pub fn generate_help_popup() -> AppPopup {
         .keybind("n", "Preview next patch")
         .keybind("p", "Preview previous patch")
         .keybind("b", "Toggle bookmark action")
+        .keybind("y / Y", "Copy Message-ID / lore link")
         .keybind("r", "Toggle reply with Reviewed-by action")
         .keybind("Shift+r", "Toggle reply with Reviewed-by action for all patches")
         .keybind("Ctrl+t", "Show code-review trailers details")

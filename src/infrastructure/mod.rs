@@ -1,3 +1,4 @@
+pub mod clipboard;
 pub mod env;
 pub mod errors;
 pub mod file_system;
