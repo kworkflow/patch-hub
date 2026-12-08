@@ -16,3 +16,17 @@ fn shell_render_service_produces_one_preview_per_patch() {
     assert_eq!(out.entries.len(), 1);
     assert!(out.entries[0].rendered_text.contains("---"));
 }
+
+#[test]
+fn default_patch_renderer_colours_diff_lines() {
+    let out = crate::render::patch_renderer::render_patch_preview(
+        &OsShell,
+        "@@ -1 +1 @@\n-old\n+new\n ctx\n",
+        &PatchRenderer::Default,
+    )
+    .unwrap();
+    assert_eq!(
+        out,
+        "\x1b[36m@@ -1 +1 @@\x1b[0m\n\x1b[31m-old\x1b[0m\n\x1b[32m+new\x1b[0m\n ctx\n"
+    );
+}
