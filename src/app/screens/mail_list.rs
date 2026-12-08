@@ -51,9 +51,12 @@ impl MailingListSelectionState {
     }
 
     fn process_possible_mailing_lists(&mut self) {
-        let possible_mailing_lists = self
-            .mailing_lists
+        // lore's `all` archive is skipped when fetching lists; offer it here
+        let all = (!self.mailing_lists.is_empty())
+            .then(|| MailingList::new("all", "All lists archived on lore.kernel.org"));
+        let possible_mailing_lists = all
             .iter()
+            .chain(&self.mailing_lists)
             .filter(|mailing_list| mailing_list.name().starts_with(&self.target_list))
             .cloned()
             .collect::<Vec<_>>();
@@ -166,6 +169,21 @@ mod tests {
         assert_eq!(selection.target_list, "");
         assert_eq!(selection.highlighted_list_index, 0);
         assert!(selection.possible_mailing_lists.is_empty());
+    }
+
+    #[test]
+    fn test_all_archive_is_offered() {
+        let mut selection = MailingListSelectionState {
+            mailing_lists: vec![MailingList::new("amd-gfx", "")],
+            target_list: "".to_string(),
+            possible_mailing_lists: vec![],
+            highlighted_list_index: 0,
+        };
+
+        selection.push_char_to_target_list('a');
+        selection.push_char_to_target_list('l');
+        assert_eq!(selection.possible_mailing_lists.len(), 1);
+        assert_eq!(selection.possible_mailing_lists[0].name(), "all");
     }
 
     #[test]
