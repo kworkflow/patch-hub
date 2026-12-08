@@ -50,6 +50,11 @@ impl MailingListSelectionState {
         self.process_possible_mailing_lists();
     }
 
+    /// The list name part of the input; anything after a space is a lore search query.
+    pub fn typed_list_name(&self) -> &str {
+        self.target_list.split(' ').next().unwrap_or_default()
+    }
+
     fn process_possible_mailing_lists(&mut self) {
         // lore's `all` archive is skipped when fetching lists; offer it here
         let all = (!self.mailing_lists.is_empty())
@@ -57,7 +62,7 @@ impl MailingListSelectionState {
         let possible_mailing_lists = all
             .iter()
             .chain(&self.mailing_lists)
-            .filter(|mailing_list| mailing_list.name().starts_with(&self.target_list))
+            .filter(|mailing_list| mailing_list.name().starts_with(self.typed_list_name()))
             .cloned()
             .collect::<Vec<_>>();
 
