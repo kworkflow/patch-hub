@@ -67,12 +67,21 @@ impl FeedGateway for HttpLoreGateway {
         target_list: &str,
         offset: usize,
     ) -> Result<String, LoreHttpError> {
-        let url = format!(
-            "{}/{target_list}/{BASE_QUERY_FOR_FEED_REQUEST}&o={offset}",
-            self.lore_domain
-        );
+        // `target_list` may carry a lore search query after a space, e.g. "all s:folio"
+        let (list, query) = target_list.split_once(' ').unwrap_or((target_list, ""));
+        let mut url = format!("{}/{list}/{BASE_QUERY_FOR_FEED_REQUEST}", self.lore_domain);
+        if !query.is_empty() {
+            url.push_str(&format!("+AND+({})", encode_query(query)));
+        }
+        url.push_str(&format!("&o={offset}"));
 
-        let body = self.client.request(HttpMethod::Get, &url)?;
+        let body = match self.client.request(HttpMethod::Get, &url) {
+            // lore answers a search with no (more) results with a 404
+            Err(NetError::HttpStatus { code: 404, .. }) if !query.is_empty() => {
+                return Err(LoreHttpError::EndOfFeed)
+            }
+            result => result?,
+        };
 
         if body.eq("</feed>") {
             return Err(LoreHttpError::EndOfFeed);
@@ -80,6 +89,18 @@ impl FeedGateway for HttpLoreGateway {
 
         Ok(body)
     }
+}
+
+/// Percent-encodes a lore search query for use in a URL, with `+` for spaces.
+fn encode_query(query: &str) -> String {
+    query
+        .bytes()
+        .map(|b| match b {
+            b' ' => "+".to_string(),
+            b if b.is_ascii_alphanumeric() || b".-_:".contains(&b) => (b as char).to_string(),
+            b => format!("%{b:02X}"),
+        })
+        .collect()
 }
 
 impl PatchHtmlGateway for HttpLoreGateway {
@@ -134,6 +155,36 @@ mod tests {
 
         let gw = HttpLoreGateway::new(Arc::new(mock));
         assert!(gw.fetch_patch_feed_page("linux-kernel", 0).is_ok());
+    }
+
+    #[test]
+    fn fetch_patch_feed_page_appends_search_query() {
+        let expected_url = "https://lore.kernel.org/all/?x=A&q=((s:patch+OR+s:rfc)+AND+NOT+s:re:)+AND+(s:folio+f:willy+d:2.weeks.ago..)&o=0";
+        let mut mock = MockNetClientTrait::new();
+        mock.expect_request()
+            .withf(move |_, url| url == expected_url)
+            .times(1)
+            .returning(|_, _| Ok("<feed>data</feed>".to_string()));
+
+        let gw = HttpLoreGateway::new(Arc::new(mock));
+        assert!(gw
+            .fetch_patch_feed_page("all s:folio f:willy d:2.weeks.ago..", 0)
+            .is_ok());
+    }
+
+    #[test]
+    fn fetch_patch_feed_page_returns_end_of_feed_on_search_404() {
+        let mut mock = MockNetClientTrait::new();
+        mock.expect_request().times(1).returning(|_, _| {
+            Err(NetError::HttpStatus {
+                code: 404,
+                message: "HTTP 404".to_string(),
+            })
+        });
+
+        let gw = HttpLoreGateway::new(Arc::new(mock));
+        let result = gw.fetch_patch_feed_page("all s:nothing", 0);
+        assert!(matches!(result, Err(LoreHttpError::EndOfFeed)));
     }
 
     #[test]

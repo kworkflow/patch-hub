@@ -19,13 +19,28 @@ fn clean_patch_for_preview(patch: &str) -> String {
     }
 }
 
+/// Colours diff lines with ANSI escapes, so the default renderer needs no
+/// external tool: additions green, deletions red, hunk headers cyan.
+fn default_patch_renderer(patch: &str) -> String {
+    clean_patch_for_preview(patch)
+        .lines()
+        .map(|line| match line {
+            l if l.starts_with("+++") || l.starts_with("---") => format!("\x1b[1m{l}\x1b[0m\n"),
+            l if l.starts_with('+') => format!("\x1b[32m{l}\x1b[0m\n"),
+            l if l.starts_with('-') => format!("\x1b[31m{l}\x1b[0m\n"),
+            l if l.starts_with("@@") => format!("\x1b[36m{l}\x1b[0m\n"),
+            l => format!("{l}\n"),
+        })
+        .collect()
+}
+
 pub fn render_patch_preview(
     shell: &dyn ShellTrait,
     raw: &str,
     renderer: &PatchRenderer,
 ) -> Result<String> {
     let text = match renderer {
-        PatchRenderer::Default => Ok(raw.to_string()),
+        PatchRenderer::Default => Ok(default_patch_renderer(raw)),
         PatchRenderer::Bat => bat_patch_renderer(shell, raw),
         PatchRenderer::Delta => delta_patch_renderer(shell, raw),
         PatchRenderer::DiffSoFancy => diff_so_fancy_renderer(shell, raw),

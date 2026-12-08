@@ -39,7 +39,11 @@ pub async fn handle_mailing_list_selection(
                 loading.start(format!("Fetching patchsets from {list_name}"));
                 let result = app.fetch_latest_current_page().await;
                 loading.stop()?;
-                if result.is_ok() {
+                let latest = app.state.lore.latest_patchsets.as_ref();
+                if result.is_ok() && latest.is_some_and(|l| l.processed_patchsets_count() == 0) {
+                    app.reset_latest_patchsets();
+                    app.state.popup = Some(AppPopup::info("No results", "No patchsets found"));
+                } else if result.is_ok() {
                     app.state.lore.mailing_list_selection.clear_target_list();
                     app.set_current_screen(CurrentScreen::LatestPatchsets);
                 }
@@ -98,7 +102,7 @@ pub async fn handle_mailing_list_selection(
 pub fn generate_help_popup() -> AppPopup {
     AppPopup::help()
         .title("Mailing List Selection")
-        .description("This is the mailing list selection screen.\nYou can select a mailing list by typing the name of the list.")
+        .description("This is the mailing list selection screen.\nYou can select a mailing list by typing the name of the list.\nTo search, add a lore query after a space, e.g. `all s:folio f:willy d:2.weeks.ago..`")
         .keybind("ESC", "Exit")
         .keybind("ENTER", "Open the selected mailing list")
         .keybind("?", "Show this help screen")

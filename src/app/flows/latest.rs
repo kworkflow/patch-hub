@@ -70,6 +70,13 @@ pub async fn handle_latest_patchsets(
             // Reload from cache (no network call since LoreAPI caches all pages)
             app.fetch_latest_current_page().await?;
         }
+        event @ (InputEvent::CopyMessageId | InputEvent::CopyLoreLink) => {
+            let link = event == InputEvent::CopyLoreLink;
+            if let Some(latest) = app.state.lore.latest_patchsets.as_ref() {
+                let popup = super::copy_message_id(&latest.get_selected_patchset(), link);
+                app.state.popup = Some(popup);
+            }
+        }
         InputEvent::OpenPatchsetDetails => {
             debug!("loading patchset details from latest");
             loading.start("Loading patchset".to_string());
@@ -93,5 +100,6 @@ pub fn generate_help_popup() -> AppPopup {
         .keybind("k/🡅", "Up")
         .keybind("l/🡆", "Next page")
         .keybind("h/🡄", "Previous page")
+        .keybind("y / Y", "Copy Message-ID / lore link")
         .build()
 }

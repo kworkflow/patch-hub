@@ -191,11 +191,11 @@ fn project_mail_list(state: &AppState) -> MailingListSelectionViewModel {
         TargetListStatus::Empty
     } else {
         let mut status = TargetListStatus::NoMatch;
-        for list in &mls.mailing_lists {
-            if list.name().eq(&mls.target_list) {
+        for list in &mls.possible_mailing_lists {
+            if list.name().eq(mls.typed_list_name()) {
                 status = TargetListStatus::ExactMatch;
                 break;
-            } else if list.name().starts_with(mls.target_list.as_str()) {
+            } else if list.name().starts_with(mls.typed_list_name()) {
                 status = TargetListStatus::PrefixMatch;
             }
         }

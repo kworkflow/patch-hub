@@ -148,13 +148,14 @@ impl App {
             .lore
             .mailing_list_selection
             .highlighted_list_index;
-        let target_list = self
-            .state
-            .lore
-            .mailing_list_selection
-            .possible_mailing_lists[list_index]
+        let selection = &self.state.lore.mailing_list_selection;
+        let mut target_list = selection.possible_mailing_lists[list_index]
             .name()
             .to_string();
+        // keep a typed search query, e.g. "all s:folio", for the feed request
+        if let Some((_, query)) = selection.target_list.split_once(' ') {
+            target_list = format!("{target_list} {query}");
+        }
         self.state.lore.latest_patchsets = Some(LatestPatchsetsState::new(
             target_list,
             self.state.config.page_size(),

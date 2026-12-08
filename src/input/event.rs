@@ -86,6 +86,8 @@ pub enum InputEvent {
     PreviewGoToLastLine,
     TogglePreviewFullscreen,
     ShowReviewTrailers,
+    CopyMessageId,
+    CopyLoreLink,
     Resize { width: u16, height: u16 },
 }
 
